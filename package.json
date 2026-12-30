@@ -1,0 +1,22 @@
+{
+  "name": "dmb-timeline",
+  "version": "0.1.0",
+  "description": "Interactive canvas timeline of Dave Matthews Band studio albums, live releases and lineup events.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --dev",
+    "validate": "node scripts/validate-data.mjs",
+    "typecheck": "tsc -p .",
+    "clean": "rm -rf dist"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "sass": "^2.3.0",
+    "typescript": "^7.1.2"
+  }
+}

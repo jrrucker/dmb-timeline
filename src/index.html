@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMB official releases and lineup timeline, 1991–2026</title>
+<script>try{var _t=localStorage.getItem('dmb-theme');if(!_t)_t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',_t);}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+<div class="top"><h1>Dave Matthews Band: 1991–2026</h1><button class="btn" id="theme" aria-pressed="false" title="Switch between light and dark theme"></button></div>
+<p class="sub">Studio albums sit at their release date. Live releases sit at the date of the recorded show, not the release date. Scroll to zoom, drag to pan, hover or click for details.</p>
+<div class="bar" id="toggles" role="group" aria-label="Show or hide series"></div>
+<div class="bar">
+  <input type="search" id="q" placeholder="Search venue, city, volume" aria-label="Search releases">
+  <select id="fstate" aria-label="Filter by US state"><option value="">All states</option></select>
+  <select id="fcountry" aria-label="Filter by country"><option value="">All countries</option></select>
+  <span class="sep"></span>
+  <span id="presets"></span>
+  <span class="sep"></span>
+  <button class="btn" id="zin" title="Zoom in" aria-label="Zoom in">+</button>
+  <button class="btn" id="zout" title="Zoom out" aria-label="Zoom out">−</button>
+</div>
+<div id="err"></div>
+</header>
+<main>
+<div id="wrap"><canvas id="c" role="img" aria-label="Interactive timeline of Dave Matthews Band studio albums, live releases and lineup changes from 1991 to 2026"></canvas></div>
+<p id="summary" aria-live="polite"></p>
+<div id="detail"><span class="hint">Click a dot, album, bar or line to pin its details here.</span></div>
+<div id="tip" role="tooltip"></div>
+</main>
+<footer>Links go to <a href="https://dmbalmanac.com/Releases.aspx" target="_blank" rel="noopener noreferrer">DMBAlmanac</a> release pages and year pages. Live-release dots use the show date from the album title. Open-ended lineup bars run to the present because no end dates were provided. Rashawn Ross's bar starts January 2006 because only the year was given, and no official joining date is on record.</footer>
+<noscript><p style="padding:20px">This timeline needs JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
