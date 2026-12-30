@@ -21,6 +21,10 @@ npm run validate # check data/timeline.json without building
 
 `dist/` is ignored by git. To publish, copy its contents to any static host. It also opens straight from disk (`dist/index.html`).
 
+## Deploying
+
+Pushes to `main` build and publish the site to GitHub Pages through `.github/workflows/pages.yml`. In the repository, set Settings → Pages → Source to "GitHub Actions" once. The site is served from `https://jrrucker.github.io/dmb-timeline/`.
+
 ## Layout
 
 ```
