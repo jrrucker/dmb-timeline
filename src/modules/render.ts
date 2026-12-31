@@ -1,13 +1,19 @@
 /** Canvas drawing for the axis, event lines and each lane, and recording of hit targets. */
-import { AXIS_HEIGHT, DOT_RADIUS, FULL_END } from './constants';
-import { events, live, members, studio } from './data';
+import { AXIS_HEIGHT, DOT_RADIUS, FULL_END, LANE_LABEL_FONT } from './constants';
+import { live, members, studio } from './data';
 import { updateSummaryText } from './details';
 import { ctx } from './dom';
 import { hasLocationFilter, matchesFilters } from './filters';
 import { formatDate, formatMonthYear } from './format';
-import { assignDotRows, buildTicks, layoutStudioLabels, timeToX } from './layout';
+import {
+    assignDotRows,
+    buildTicks,
+    layoutEventLabels,
+    layoutStudioLabels,
+    timeToX,
+} from './layout';
 import { state } from './state';
-import type { EventItem, Lane } from './types';
+import type { Act, EventItem, Lane } from './types';
 
 /** Colour for an event line and label, chosen by its tone. */
 function eventColor(e: EventItem) {
@@ -39,13 +45,15 @@ export function renderChart() {
         ctx.fillStyle = state.palette.lane;
         ctx.fillRect(state.leftMargin - 8, l.y, state.plotWidth + 16, l.h);
         ctx.fillStyle = state.palette.laneLabel;
-        ctx.font = '700 14px Helvetica, Arial, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(l.label, state.leftMargin - 14, l.y + 20);
-        if (l.sub) {
-            ctx.fillStyle = state.palette.laneSub;
-            ctx.font = '12px Helvetica, Arial, sans-serif';
-            ctx.fillText(l.sub, state.leftMargin - 14, l.y + 36);
+        ctx.font = LANE_LABEL_FONT;
+        if (!state.compact) {
+            ctx.textAlign = 'right';
+            ctx.fillText(l.label, state.leftMargin - 14, l.y + 20);
+            if (l.sub) {
+                ctx.fillStyle = state.palette.laneSub;
+                ctx.font = '12px Helvetica, Arial, sans-serif';
+                ctx.fillText(l.sub, state.leftMargin - 14, l.y + 36);
+            }
         }
     });
     // grid lines (clipped), then axis labels (not clipped so edge years stay whole)
@@ -78,15 +86,12 @@ export function renderChart() {
     ctx.beginPath();
     ctx.rect(state.leftMargin - 8, 0, state.plotWidth + 16, state.height);
     ctx.clip();
-    let lastX = -1e9;
-    let lvl = 0;
-    const evs: { e: EventItem; x: number; ly: number }[] = [];
-    events.forEach(function (e) {
-        const x = timeToX(e.ms);
-        if (x < state.leftMargin - 30 || x > state.leftMargin + state.plotWidth + 30) return;
-        lvl = x - lastX < 190 ? (lvl + 1) % 3 : 0;
-        lastX = x;
-        evs.push({ e: e, x: x, ly: bottom + 38 + lvl * 34 });
+    const evs = layoutEventLabels(timeToX, state.eventRows).map(function (v) {
+        return { e: v.e, x: v.x, cx: v.cx, w: v.w, ly: bottom + 38 + v.row * 34 };
+    });
+    evs.forEach(function (v) {
+        const e = v.e;
+        const x = v.x;
         state.hits.push({
             t: 'event',
             x1: x - 4,
@@ -111,16 +116,34 @@ export function renderChart() {
     });
     ctx.restore();
     evs.forEach(function (v) {
-        ctx.font = '700 13px Helvetica, Arial, sans-serif';
-        const w = Math.max(ctx.measureText(v.e.name).width, 70) + 10;
         ctx.fillStyle = state.palette.evBack;
-        ctx.fillRect(v.x - w / 2, v.ly - 14, w, 34);
+        ctx.fillRect(v.cx - v.w / 2, v.ly - 14, v.w, 34);
         ctx.fillStyle = eventColor(v.e);
         ctx.textAlign = 'center';
-        ctx.fillText(v.e.name, v.x, v.ly);
+        ctx.font = '700 13px Helvetica, Arial, sans-serif';
+        ctx.fillText(v.e.name, v.cx, v.ly);
         ctx.font = '12px Helvetica, Arial, sans-serif';
-        ctx.fillText(formatDate(v.e.ms), v.x, v.ly + 16);
+        ctx.fillText(formatDate(v.e.ms), v.cx, v.ly + 16);
     });
+    // Compact layout: lane labels go in the strip above each lane, drawn over the grid and
+    // event lines on a background patch so they stay readable.
+    if (state.compact) {
+        ctx.textAlign = 'left';
+        state.lanes.forEach(function (l) {
+            const lx = state.leftMargin - 8;
+            ctx.font = LANE_LABEL_FONT;
+            const w = ctx.measureText(l.label).width;
+            ctx.fillStyle = state.palette.bg;
+            ctx.fillRect(lx - 2, l.y - 21, w + 6, 19);
+            ctx.fillStyle = state.palette.laneLabel;
+            ctx.fillText(l.label, lx, l.y - 7);
+            if (l.sub) {
+                ctx.fillStyle = state.palette.laneSub;
+                ctx.font = '12px Helvetica, Arial, sans-serif';
+                ctx.fillText(l.sub, lx + w + 8, l.y - 7);
+            }
+        });
+    }
     state.lanes.forEach(function (l) {
         ctx.save();
         ctx.beginPath();
@@ -208,41 +231,81 @@ function drawStudioLane(l: Lane) {
         ctx.lineTo(x + 0.5, base - 8);
         ctx.stroke();
         ctx.globalAlpha = dim ? 0.2 : 1;
+        // Band albums are diamonds; Dave solo albums are triangles, matching the live markers.
         const sz = hot ? 11 : 9;
         ctx.fillStyle = state.palette.studio;
         ctx.beginPath();
-        ctx.moveTo(x, base - sz);
-        ctx.lineTo(x + sz, base);
-        ctx.lineTo(x, base + sz);
-        ctx.lineTo(x - sz, base);
+        if (s.act === 'dave') {
+            ctx.moveTo(x, base - sz);
+            ctx.lineTo(x + sz, base + sz * 0.75);
+            ctx.lineTo(x - sz, base + sz * 0.75);
+        } else {
+            ctx.moveTo(x, base - sz);
+            ctx.lineTo(x + sz, base);
+            ctx.lineTo(x, base + sz);
+            ctx.lineTo(x - sz, base);
+        }
         ctx.closePath();
         ctx.fill();
+        // Title then date, starting at the label's left edge from layoutStudioLabels.
         const dtxt = '· ' + formatMonthYear(s.ms);
-        ctx.font = '13px Helvetica, Arial, sans-serif';
-        const dw = ctx.measureText(dtxt).width;
+        const lx = li.a + 2;
+        ctx.textAlign = 'left';
         ctx.font = '600 13px Helvetica, Arial, sans-serif';
         const tw = ctx.measureText(s.title).width;
-        if (li.left) {
-            const rx = x - 8;
-            ctx.textAlign = 'right';
-            ctx.fillStyle = state.palette.studioDate;
-            ctx.font = '13px Helvetica, Arial, sans-serif';
-            ctx.fillText(dtxt, rx, ly + 3);
-            ctx.fillStyle = state.palette.studioTitle;
-            ctx.font = '600 13px Helvetica, Arial, sans-serif';
-            ctx.fillText(s.title, rx - dw - 6, ly + 3);
-        } else {
-            const lx = x + 8;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = state.palette.studioTitle;
-            ctx.fillText(s.title, lx, ly + 3);
-            ctx.fillStyle = state.palette.studioDate;
-            ctx.font = '13px Helvetica, Arial, sans-serif';
-            ctx.fillText(dtxt, lx + tw + 6, ly + 3);
-        }
+        ctx.fillStyle = state.palette.studioTitle;
+        ctx.fillText(s.title, lx, ly + 3);
+        ctx.fillStyle = state.palette.studioDate;
+        ctx.font = '13px Helvetica, Arial, sans-serif';
+        ctx.fillText(dtxt, lx + tw + 6, ly + 3);
         ctx.globalAlpha = 1;
         state.hits.push({ t: 'dia', x: x, y: base, r: sz + 3, it: s, pri: 3 });
     });
+}
+
+/**
+ * The marker for one live release, in the series colour. Full band: a filled dot.
+ * Dave & Tim: a hollow ring. Dave solo: a filled triangle. All fit in the same
+ * `DOT_RADIUS` circle, so packing and hit testing don't change.
+ */
+export function drawReleaseMarker(
+    x: number,
+    y: number,
+    act: Act,
+    color: string,
+    c: CanvasRenderingContext2D = ctx,
+) {
+    const r = DOT_RADIUS;
+    const alpha = c.globalAlpha;
+    c.beginPath();
+    if (act === 'dave-tim') {
+        // Ring: background fill so grid lines don't show through, then a thick outline.
+        c.arc(x, y, r - 1.25, 0, Math.PI * 2);
+        c.globalAlpha = 1;
+        c.fillStyle = state.palette.lane;
+        c.fill();
+        c.globalAlpha = alpha;
+        c.strokeStyle = color;
+        c.lineWidth = 2.5;
+        c.stroke();
+        return;
+    }
+    if (act === 'dave') {
+        // Triangle pointing up, centred on the dot's position.
+        c.moveTo(x, y - r - 0.5);
+        c.lineTo(x + r + 0.5, y + r - 1);
+        c.lineTo(x - r - 0.5, y + r - 1);
+        c.closePath();
+    } else {
+        c.arc(x, y, r, 0, Math.PI * 2);
+    }
+    c.fillStyle = color;
+    c.fill();
+    c.globalAlpha = 1;
+    c.strokeStyle = state.palette.dotRing;
+    c.lineWidth = 1;
+    c.stroke();
+    c.globalAlpha = alpha;
 }
 
 /** One live series: a dot per release, packed into rows. Filtered-out dots fade, search matches get a ring. */
@@ -264,14 +327,8 @@ function drawLiveLane(l: Lane) {
         const dim = (state.searchQuery || hasLocationFilter()) && !matchesFilters(it);
         const hot = state.hoveredItem === it || state.pinnedItem === it;
         ctx.globalAlpha = dim ? 0.15 : 0.9;
-        ctx.fillStyle = state.palette.col[it.series];
-        ctx.beginPath();
-        ctx.arc(x, y, DOT_RADIUS, 0, 6.2832);
-        ctx.fill();
+        drawReleaseMarker(x, y, it.act, state.palette.col[it.series]);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = state.palette.dotRing;
-        ctx.lineWidth = 1;
-        ctx.stroke();
         if (hot || (state.searchQuery && !dim)) {
             ctx.strokeStyle = hot ? state.palette.hover : state.palette.col[it.series];
             ctx.lineWidth = hot ? 2.5 : 2;

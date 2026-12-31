@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const SERIES = ['DMBLive', 'Live Trax', 'Other', 'Warehouse'];
 const TONES = ['good', 'loss', 'info'];
+const ACTS = ['dave-tim', 'dave'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function validDate(s) {
@@ -33,6 +34,7 @@ export function validate(data) {
     if (r.st && r.co === 'USA' && !(r.st in data.states)) err(w, `unknown US state code "${r.st}"`);
     if (r.st && r.co !== 'USA') err(w, `"st" is only used for US states (got "${r.st}" with country "${r.co}")`);
     if (!str(r.co)) err(w, 'co (country) is required');
+    if ('act' in r && !ACTS.includes(r.act)) err(w, `act must be one of ${ACTS.join(', ')} (omit it for the full band)`);
     const key = `${r.series}|${r.title}|${r.date}`;
     if (seen.has(key)) err(w, 'duplicate series/title/date');
     seen.add(key);
@@ -43,6 +45,7 @@ export function validate(data) {
     if (!validDate(r.date)) err(w, `bad date "${r.date}"`);
     if (!['LP', 'EP'].includes(r.type)) err(w, 'type must be LP or EP');
     if ('rel' in r && !int(r.rel)) err(w, 'rel must be a positive integer');
+    if ('act' in r && !ACTS.includes(r.act)) err(w, `act must be one of ${ACTS.join(', ')} (omit it for the full band)`);
   });
   data.members.forEach((m, i) => {
     const w = `members[${i}] ${m.name || ''}`;

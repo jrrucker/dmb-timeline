@@ -1,5 +1,6 @@
 /** Loads data/timeline.json and turns each row into a typed item with UTC millisecond dates. */
 import rawData from '../../data/timeline.json';
+import { ACT_LABEL } from './constants';
 import { parseUtcDate } from './format';
 import type { EventItem, LiveItem, MemberItem, StudioItem, TimelineData } from './types';
 
@@ -20,7 +21,11 @@ export const live: LiveItem[] = DATA.live
             rel: r.rel || null,
             st: r.st || '',
             co: r.co || '',
-            search: (r.title + ' ' + r.venue + ' ' + r.date + ' ' + r.series).toLowerCase(),
+            act: r.act || 'band',
+            // Includes the performer, so searching "tim" or "solo" finds those releases.
+            search: [r.title, r.venue, r.date, r.series, r.act ? ACT_LABEL[r.act] : '']
+                .join(' ')
+                .toLowerCase(),
         };
         return it;
     })
@@ -36,7 +41,8 @@ export const studio: StudioItem[] = DATA.studio.map(function (r) {
         title: r.title,
         type: r.type,
         rel: r.rel || null,
-        search: (r.title + ' studio').toLowerCase(),
+        act: r.act || 'band',
+        search: (r.title + ' studio ' + (r.act ? ACT_LABEL[r.act] : '')).toLowerCase(),
     };
 });
 

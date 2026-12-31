@@ -1,9 +1,10 @@
 /** Page controls: legend chips, date presets, zoom buttons, location filters and search. */
-import { FULL_END, FULL_START, LABEL, SERIES } from './constants';
+import { ACT_LABEL, FULL_END, FULL_START, LABEL, SERIES } from './constants';
 import { live, studio } from './data';
 import { showDetail } from './details';
-import { getElement, toggles } from './dom';
+import { canvas, getElement, toggles, tooltip } from './dom';
 import { formatStateLabel } from './filters';
+import { escapeHtml } from './format';
 import { layoutChart } from './layout';
 import { renderChart } from './render';
 import { state } from './state';
@@ -71,6 +72,17 @@ export function initControls() {
     });
 
     toggles.appendChild(lb);
+
+    // Key for the non-band live markers. Not a toggle; the shapes match drawReleaseMarker.
+    const key = document.createElement('span');
+    key.className = 'key';
+    key.innerHTML =
+        '<span><i class="ring"></i>' +
+        escapeHtml(ACT_LABEL['dave-tim']) +
+        '</span><span><i class="tri"></i>' +
+        escapeHtml(ACT_LABEL.dave) +
+        '</span>';
+    toggles.appendChild(key);
 
     // Date-range presets.
     const ps = getElement('presets');
@@ -160,14 +172,55 @@ export function initControls() {
         renderChart();
     });
 
-    // Relayout on resize and re-read the window when the hash changes (back/forward).
-    window.addEventListener('resize', function () {
-        layoutChart();
-        renderChart();
-    });
+    // Relayout when the chart's width changes. ResizeObserver also catches width changes that
+    // don't resize the window, such as a scrollbar appearing. The window resize listener stays
+    // for changes in device pixel ratio (browser zoom, moving to another display).
+    // Both are batched into one layout per frame.
+    let layoutFrame: number | null = null;
+    let lastWidth = -1;
+    let lastRatio = -1;
+    function scheduleLayout() {
+        if (layoutFrame !== null) return;
+        layoutFrame = requestAnimationFrame(function () {
+            layoutFrame = null;
+            const width = getElement('wrap').clientWidth;
+            const ratio = window.devicePixelRatio || 1;
+            // layoutChart changes the canvas height, which re-triggers the observer. Skip those.
+            if (width === lastWidth && ratio === lastRatio) return;
+            lastWidth = width;
+            lastRatio = ratio;
+            hideHover();
+            layoutChart();
+            renderChart();
+        });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(scheduleLayout).observe(getElement('wrap'));
+    }
+    window.addEventListener('resize', scheduleLayout);
+
+    // The page can scroll under a stationary pointer, so drop the hover and the fixed-position
+    // tooltip instead of leaving them on whatever has moved under the cursor.
+    window.addEventListener(
+        'scroll',
+        function () {
+            if (state.hoveredItem || tooltip.style.opacity !== '0') hideHover();
+        },
+        { passive: true },
+    );
 
     window.addEventListener('hashchange', function () {
         loadViewFromHash();
         renderChart();
     });
+}
+
+/** Clear the hovered item and hide the tooltip. */
+function hideHover() {
+    tooltip.style.opacity = '0';
+    canvas.style.cursor = 'grab';
+    if (state.hoveredItem) {
+        state.hoveredItem = null;
+        renderChart();
+    }
 }

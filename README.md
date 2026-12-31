@@ -2,7 +2,7 @@
 
 An interactive canvas timeline of Dave Matthews Band studio albums, official live releases and lineup events, 1991–2026. It is a static site: one HTML page, one stylesheet, one script.
 
-- Zoom with the scroll wheel, pan by dragging, hover or click for details.
+- Zoom by pinching or with ⌘/Ctrl + scroll wheel, pan by dragging, hover or click for details.
 - Filter by series, search by venue/city/volume, filter by US state and country.
 - Light and dark themes (follows the system setting, remembers your choice).
 - Each release links to its DMBAlmanac release page and that year's show list.
@@ -47,8 +47,8 @@ The build bundles `data/timeline.json` into `dist/app.min.js`, so the page needs
 
 | Key | Fields |
 |---|---|
-| `live` | `series` (`DMBLive`, `Live Trax`, `Other`, `Warehouse`), `date` (the show date), `title`, `venue`, `st` (US state code), `co` (country), optional `rel` (DMBAlmanac release id) |
-| `studio` | `title`, `date` (release date), `type` (`LP` or `EP`), optional `rel` |
+| `live` | `series` (`DMBLive`, `Live Trax`, `Other`, `Warehouse`), `date` (the show date), `title`, `venue`, `st` (US state code), `co` (country), optional `rel` (DMBAlmanac release id), optional `act` (`dave-tim` or `dave`; omit for the full band) |
+| `studio` | `title`, `date` (release date), `type` (`LP` or `EP`), optional `rel`, optional `act` |
 | `members` | `name`, `start`, `end` (`null` = still in the band), `note`, optional `hatch` |
 | `events` | `name`, `date`, `tone` (`good` purple, `loss` red, `info` teal), optional `note` |
 | `states` | state code to name, used for the state filter labels |

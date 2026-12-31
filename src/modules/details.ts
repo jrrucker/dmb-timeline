@@ -1,5 +1,5 @@
 /** The text outputs: summary line, tooltip and pinned detail panel. */
-import { ALMANAC, DAY, FULL_END, LABEL, SERIES } from './constants';
+import { ACT_LABEL, ALMANAC, DAY, FULL_END, LABEL, SERIES } from './constants';
 import { live, studio } from './data';
 import { detail, summary, tooltip } from './dom';
 import { formatStateLabel, matchesFilters, matchesLocation } from './filters';
@@ -31,7 +31,7 @@ export function updateSummaryText() {
     const parts = SERIES.filter(function (s) {
         return !state.hiddenLanes[s];
     }).map(function (s) {
-        return LABEL[s].replace(' (single night)', '') + ' ' + c[s];
+        return LABEL[s] + ' ' + c[s];
     });
     const mqs = state.searchQuery
         ? ' · ' +
@@ -91,7 +91,9 @@ function describeItem(it: Item): { head: string; lines: string[] } {
                     : it.title;
         return {
             head: title,
-            lines: [formatDate(it.ms) + ' (show date)', it.venue, LABEL[it.series]],
+            lines: [formatDate(it.ms) + ' (show date)', it.venue, LABEL[it.series]].concat(
+                it.act === 'band' ? [] : [ACT_LABEL[it.act]],
+            ),
         };
     }
     if (it.kind === 'studio')
@@ -100,7 +102,7 @@ function describeItem(it: Item): { head: string; lines: string[] } {
             lines: [
                 formatDate(it.ms) + ' (release date)',
                 it.type === 'EP' ? 'EP' : 'Studio album',
-            ],
+            ].concat(it.act === 'band' ? [] : [ACT_LABEL[it.act]]),
         };
     if (it.kind === 'member') return { head: it.name, lines: [it.note] };
     return { head: it.name, lines: [formatDate(it.ms)].concat(it.note ? [it.note] : []) };

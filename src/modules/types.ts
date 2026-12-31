@@ -32,6 +32,12 @@ export interface Palette {
     col: Record<Series, string>;
 }
 
+/**
+ * Who performed a live release. Omitted in the JSON for the full band. Tagged from the
+ * performer named in each release's DMBAlmanac title.
+ */
+export type Act = 'band' | 'dave-tim' | 'dave';
+
 /** Event colour category: `good` (purple), `info` (teal), `loss` (red). */
 export type Tone = 'good' | 'loss' | 'info';
 
@@ -46,9 +52,16 @@ export interface TimelineData {
         st: string | null;
         co: string | null;
         rel?: number;
+        act?: 'dave-tim' | 'dave';
         note?: string;
     }[];
-    studio: { title: string; date: string; type: 'LP' | 'EP'; rel?: number }[];
+    studio: {
+        title: string;
+        date: string;
+        type: 'LP' | 'EP';
+        rel?: number;
+        act?: 'dave-tim' | 'dave';
+    }[];
     members: { name: string; start: string; end: string | null; hatch?: boolean; note: string }[];
     events: { name: string; date: string; tone: Tone; note?: string }[];
 }
@@ -67,6 +80,7 @@ export interface LiveItem {
     rel: number | null;
     st: string;
     co: string;
+    act: Act;
     search: string;
 }
 
@@ -78,6 +92,7 @@ export interface StudioItem {
     title: string;
     type: string;
     rel: number | null;
+    act: Act;
     search: string;
 }
 
@@ -143,12 +158,21 @@ export interface Tick {
     major: boolean;
 }
 
+/** An event label placed by `layoutEventLabels`: line at `x`, label centred at `cx`, on `row`. */
+export interface EventLabel {
+    e: EventItem;
+    x: number;
+    cx: number;
+    w: number;
+    row: number;
+}
+
 /**
  * Result of `layoutStudioLabels`: how many text rows the studio lane needs and, for
- * each album, which row (`level`), the x span its label covers (`a`..`b`),
- * and whether the label sits left of the diamond.
+ * each album, which row (`level`) and the x span its label covers (`a`..`b`).
  */
+
 export interface StudioLevels {
     levels: number;
-    items: { level: number; a: number; b: number; left: boolean }[];
+    items: { level: number; a: number; b: number }[];
 }

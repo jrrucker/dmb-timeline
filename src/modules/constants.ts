@@ -1,5 +1,5 @@
 /** Fixed values: time units, the full timeline range, layout sizes, series names and external URLs. */
-import type { Series } from './types';
+import type { Act, Series } from './types';
 
 /** One day and one average year, in milliseconds. */
 export const DAY = 864e5;
@@ -10,8 +10,15 @@ export const YEAR = 365.25 * DAY;
 export const LABEL: Record<Series, string> = {
     DMBLive: 'DMBLive',
     'Live Trax': 'Live Trax',
-    Other: 'Other live releases',
-    Warehouse: 'The Warehouse (single night)',
+    Other: 'Live Releases',
+    Warehouse: 'The Warehouse',
+};
+
+/** Performer shown in tooltips and the key for releases that aren't the full band. */
+export const ACT_LABEL: Record<Act, string> = {
+    band: 'Dave Matthews Band',
+    'dave-tim': 'Dave Matthews & Tim Reynolds',
+    dave: 'Dave Matthews (solo)',
 };
 
 /** Series in display order. */
@@ -24,7 +31,19 @@ export const FULL_END = Date.UTC(2027, 0, 1);
 
 export const MIN_SPAN = 30 * DAY;
 
+/** Right margin on wide screens. */
 export const RIGHT_MARGIN = 28;
+/**
+ * Below this chart width the layout is compact: lane labels sit in a strip above each lane
+ * instead of in a left margin, so the plot gets nearly the full width of a phone screen.
+ */
+export const COMPACT_WIDTH = 600;
+/** Left and right margin in the compact layout. */
+export const COMPACT_MARGIN = 16;
+/** Height of the label strip above each lane in the compact layout. */
+export const LABEL_STRIP = 22;
+/** Font for lane labels. Also used to measure them when sizing the left margin. */
+export const LANE_LABEL_FONT = '700 14px Helvetica, Arial, sans-serif';
 
 export const AXIS_HEIGHT = 34;
 

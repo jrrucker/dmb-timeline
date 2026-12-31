@@ -31,7 +31,12 @@ interface ChartState {
     height: number;
     pixelRatio: number;
     leftMargin: number;
+    rightMargin: number;
     plotWidth: number;
+    /** True below `COMPACT_WIDTH`: lane labels go above lanes instead of in the left margin. */
+    compact: boolean;
+    /** Rows needed for event labels below the lanes, measured at the fully zoomed-out view. */
+    eventRows: number;
     /** Lane positions, and each lane's height (measured at the fully zoomed-out view). */
     lanes: Lane[];
     laneHeights: Record<string, number>;
@@ -58,7 +63,10 @@ export const state: ChartState = {
     height: 0,
     pixelRatio: 1,
     leftMargin: 150,
+    rightMargin: 28,
     plotWidth: 0,
+    compact: false,
+    eventRows: 1,
     lanes: [],
     laneHeights: {},
     hits: [],
